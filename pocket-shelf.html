@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#2f5b86">
+<title>Pocket Shelf</title>
+<style>
+/* Pocket Shelf — STYLES.
+ * Restyle by changing the tokens in :root only. The layout below reads tokens and
+ * never hard-codes colours. The next design pass plans a charcoal / warm bone /
+ * muted blue palette with subtle crow details. Swap the values here and add
+ * any crow ornament in .app-header::after.
+ */
+:root {
+  --c-bg: #f6f4ef;          /* page background  (future: warm bone)  */
+  --c-surface: #ffffff;     /* cards            */
+  --c-text: #1f1f1f;        /* body text        (future: charcoal)   */
+  --c-muted: #555555;
+  --c-border: #c9c5bb;
+  --c-accent: #2f5b86;      /* buttons, links   (future: muted blue) */
+  --c-accent-text: #ffffff;
+  --c-ok-bg: #e3f1e6;   --c-ok: #1d5e33;
+  --c-warn-bg: #fdf1d8; --c-warn: #74510a;
+  --c-bad-bg: #f9e1e1;  --c-bad: #8f2222;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+  --fs-base: 18px;
+  --fs-small: 15px;
+  --fs-large: 22px;
+  --tap: 56px;              /* minimum tap-target height */
+  --gap: 16px;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--c-bg); color: var(--c-text); font: var(--fs-base)/1.45 var(--font); }
+main { max-width: 640px; margin: 0 auto; padding: 0 var(--gap) 48px; }
+
+.app-header { padding: var(--gap); max-width: 640px; margin: 0 auto; }
+.app-header h1 { margin: 0; font-size: var(--fs-large); }
+.app-header .build { font-size: var(--fs-small); color: var(--c-muted); font-family: var(--font-mono); }
+.app-header .count { font-size: var(--fs-small); color: var(--c-muted); }
+
+nav.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 640px; margin: 0 auto; padding: 0 var(--gap) var(--gap); }
+nav.tabs button { min-height: var(--tap); padding: 4px; font-size: var(--fs-small); }
+nav.tabs button[aria-current="page"] { background: var(--c-accent); color: var(--c-accent-text); border-color: var(--c-accent); }
+
+h2 { font-size: var(--fs-large); margin: 8px 0 12px; }
+h3 { font-size: var(--fs-base); margin: 20px 0 8px; }
+p { margin: 8px 0; }
+.hint { color: var(--c-muted); font-size: var(--fs-small); }
+
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--tap); padding: 8px 18px; border-radius: var(--radius);
+  border: 2px solid var(--c-border); background: var(--c-surface); color: var(--c-text);
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+button.primary, .button.primary { background: var(--c-accent); color: var(--c-accent-text); border-color: var(--c-accent); }
+button.danger { border-color: var(--c-bad); color: var(--c-bad); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.full { width: 100%; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+input[type="text"], input[type="search"], select {
+  width: 100%; min-height: var(--tap); padding: 8px 12px; font: inherit;
+  border: 2px solid var(--c-border); border-radius: var(--radius); background: var(--c-surface); color: var(--c-text);
+}
+input.model { font-family: var(--font-mono); letter-spacing: .04em; text-transform: none; }
+.check { display: flex; align-items: center; gap: 12px; min-height: var(--tap); font-weight: 500; margin: 4px 0; }
+.check input { width: 28px; height: 28px; flex: none; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 600; margin: 14px 0 6px; padding: 0; }
+.file-pick { position: relative; }
+.file-pick input[type="file"] { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+
+.card { background: var(--c-surface); border: 2px solid var(--c-border); border-radius: var(--radius); padding: var(--gap); margin: 12px 0; overflow-wrap: anywhere; }
+.card.near { border-style: dashed; }
+.card .model-line { font: 700 var(--fs-large)/1.2 var(--font-mono); }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 10px 0; font-size: var(--fs-small); }
+.card dt { color: var(--c-muted); }
+.card dd { margin: 0; }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-small); font-weight: 700; border: 1px solid currentColor; }
+
+.notice { border-radius: var(--radius); padding: 12px var(--gap); margin: 12px 0; font-weight: 600; }
+.notice.ok { background: var(--c-ok-bg); color: var(--c-ok); }
+.notice.warn { background: var(--c-warn-bg); color: var(--c-warn); }
+.notice.bad { background: var(--c-bad-bg); color: var(--c-bad); }
+.notice ul { margin: 6px 0 0; padding-left: 20px; font-weight: 500; }
+
+.section-label { margin-top: 24px; padding: 8px 12px; border-radius: var(--radius); font-weight: 700; }
+.section-label.exact { background: var(--c-ok-bg); color: var(--c-ok); }
+.section-label.near { background: var(--c-warn-bg); color: var(--c-warn); }
+
+iframe.preview { width: 100%; height: 70vh; border: 2px solid var(--c-border); border-radius: var(--radius); margin-top: 8px; background: #fff; }
+.mono { font-family: var(--font-mono); font-size: var(--fs-small); overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+
+</style>
+</head>
+<body>
+<header class="app-header">
+  <h1>Pocket Shelf</h1>
+  <div class="build" data-testid="baseline">Baseline: pocket-shelf-m0.1</div>
+  <div class="count" id="doc-count" data-testid="doc-count" aria-live="polite">Loading…</div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-tab="search" aria-current="page">Search</button>
+  <button type="button" data-tab="import">Import PDF</button>
+  <button type="button" data-tab="library">Library</button>
+  <button type="button" data-tab="device">Device &amp; tests</button>
+</nav>
+
+<main>
+  <!-- SEARCH ----------------------------------------------------------->
+  <section id="panel-search" data-panel="search">
+    <h2>Find by exact model</h2>
+    <form id="search-form" autocomplete="off">
+      <label for="q">Full appliance model, including suffix</label>
+      <input id="q" class="model" type="search" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. QXD-4730HZ0" data-testid="search-input">
+      <p class="hint">Letter case is ignored. Nothing else is changed: O and 0, I and 1, dashes and suffixes must match exactly.</p>
+      <button class="primary full" type="submit" data-testid="search-button">Search</button>
+    </form>
+    <div id="search-results" data-testid="search-results"></div>
+  </section>
+
+  <!-- IMPORT ----------------------------------------------------------->
+  <section id="panel-import" data-panel="import" hidden>
+    <h2>Import a PDF</h2>
+    <form id="import-form" autocomplete="off" novalidate>
+      <div class="file-pick">
+        <span class="button full" id="file-pick-label">Choose PDF file…</span>
+        <input id="file" type="file" accept="application/pdf,.pdf" data-testid="import-file" aria-labelledby="file-pick-label">
+      </div>
+      <p class="hint" id="file-info" data-testid="file-info">No file chosen.</p>
+
+      <label for="fullModel">Full appliance model (exactly as printed)</label>
+      <input id="fullModel" class="model" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. QXD-4730HZ0" data-testid="import-model">
+
+      <label for="suffix">Suffix / engineering digits (end of the model)</label>
+      <input id="suffix" class="model" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. HZ0" data-testid="import-suffix">
+
+      <label for="docType">Document type</label>
+      <select id="docType" data-testid="import-doctype"></select>
+
+      <label for="revision">Document revision</label>
+      <input id="revision" type="text" autocorrect="off" spellcheck="false" placeholder="e.g. B, 2026-03, SB-12" data-testid="import-revision">
+      <label class="check"><input id="revUnknown" type="checkbox" data-testid="import-rev-unknown"> Revision unknown</label>
+
+      <label for="source">Source (where this PDF came from)</label>
+      <input id="source" type="text" placeholder="e.g. Pocket Shelf fictional fixture pack" data-testid="import-source">
+
+      <fieldset>
+        <legend>Applicability</legend>
+        <label class="check"><input type="radio" name="applicability" value="exact" data-testid="import-app-exact"> Exact model is listed on the document</label>
+        <label class="check"><input type="radio" name="applicability" value="unknown" data-testid="import-app-unknown"> Unknown / not confirmed for this exact model</label>
+      </fieldset>
+
+      <button class="primary full" type="submit" data-testid="import-save" style="margin-top:16px">Save to this device</button>
+    </form>
+    <div id="import-outcome" data-testid="import-outcome" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- LIBRARY ---------------------------------------------------------->
+  <section id="panel-library" data-panel="library" hidden>
+    <h2>Saved on this device</h2>
+    <div id="library-list" data-testid="library-list"></div>
+  </section>
+
+  <!-- DEVICE & TEST TOOLS --------------------------------------------->
+  <section id="panel-device" data-panel="device" hidden>
+    <h2>Device check</h2>
+    <div class="card"><dl id="diag" data-testid="diagnostics"></dl>
+      <div class="row"><button type="button" id="btn-persist" data-testid="btn-persist">Ask to keep storage</button>
+      <button type="button" id="btn-refresh-diag">Refresh</button></div>
+    </div>
+
+    <h3>Verify this build file</h3>
+    <p class="hint">Pick the pocket-shelf.html file you opened. Compare the SHA-256 with BUILD-ID.txt.</p>
+    <div class="file-pick"><span class="button full" id="verify-label">Choose build file…</span>
+      <input id="verify-file" type="file" aria-labelledby="verify-label" data-testid="verify-file"></div>
+    <p class="mono" id="verify-out" data-testid="verify-out"></p>
+
+    <h2>Test tools</h2>
+    <p class="hint">These deliberately break things so the recovery messages can be checked. Use them only with fictional fixtures.</p>
+    <label class="check"><input type="checkbox" id="fail-next" data-testid="fail-next-save"> Fail the next save (simulated)</label>
+    <label for="tool-doc">Document to damage</label>
+    <select id="tool-doc" data-testid="tool-doc"></select>
+    <div class="row">
+      <button type="button" class="danger" id="btn-remove-bytes" data-testid="btn-remove-bytes">Remove stored PDF bytes</button>
+      <button type="button" class="danger" id="btn-damage-bytes" data-testid="btn-damage-bytes">Damage stored PDF bytes</button>
+    </div>
+    <div id="tool-outcome" data-testid="tool-outcome" role="status" aria-live="polite"></div>
+    <h3>Start over</h3>
+    <button type="button" class="danger full" id="btn-erase" data-testid="btn-erase">Erase all Pocket Shelf data on this device</button>
+  </section>
+</main>
+
+<script>
+/* ===== src/core/sha256.js ===== */
+/* Pocket Shelf — SHA-256 hashing (integrity identity for every saved PDF).
+ * Uses Web Crypto when available; falls back to a pure-JS implementation so
+ * hashing still works on origins where crypto.subtle is missing (e.g. plain
+ * http on a LAN address). Both paths are unit-tested against each other. */
+(function (root) {
+  'use strict';
+  var K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function toHex(u8) {
+    var s = '';
+    for (var i = 0; i < u8.length; i++) s += (u8[i] < 16 ? '0' : '') + u8[i].toString(16);
+    return s;
+  }
+
+  function sha256Fallback(bytes) {
+    var len = bytes.length;
+    var total = ((len + 9 + 63) >> 6) << 6;
+    var buf = new Uint8Array(total);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    var dv = new DataView(buf.buffer);
+    dv.setUint32(total - 8, Math.floor(len / 0x20000000));
+    dv.setUint32(total - 4, (len << 3) >>> 0);
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var W = new Uint32Array(64);
+    for (var off = 0; off < total; off += 64) {
+      for (var t = 0; t < 16; t++) W[t] = dv.getUint32(off + t * 4);
+      for (t = 16; t < 64; t++) {
+        var x = W[t - 15], y = W[t - 2];
+        var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var ch = (e & f) ^ (~e & g);
+        var T1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var T2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + T1) >>> 0; d = c; c = b; b = a; a = (T1 + T2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    var out = new Uint8Array(32), odv = new DataView(out.buffer);
+    for (var i = 0; i < 8; i++) odv.setUint32(i * 4, H[i]);
+    return toHex(out);
+  }
+
+  /** Returns a Promise of the lowercase hex SHA-256 of an ArrayBuffer/Uint8Array. */
+  function sha256Hex(data) {
+    var u8 = data instanceof Uint8Array ? data : new Uint8Array(data);
+    var subtle = root.crypto && root.crypto.subtle;
+    if (subtle && typeof subtle.digest === 'function') {
+      return subtle.digest('SHA-256', u8).then(function (d) { return toHex(new Uint8Array(d)); },
+        function () { return sha256Fallback(u8); });
+    }
+    return Promise.resolve(sha256Fallback(u8));
+  }
+
+  var api = { sha256Hex: sha256Hex, sha256Fallback: sha256Fallback };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.PocketShelf = root.PocketShelf || {}; root.PocketShelf.hash = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ===== src/core/pdfcheck.js ===== */
+/* Pocket Shelf — PDF structural check, run BEFORE anything is saved.
+ * This is a sanity check (header + end-of-file marker), not a full PDF parser:
+ * a file can pass and still have damaged internals. That limit is recorded in
+ * TEST-RECORD.md. */
+(function (root) {
+  'use strict';
+
+  function indexOfAscii(u8, needle, from, to) {
+    var n = needle.length;
+    for (var i = Math.max(0, from); i <= to - n; i++) {
+      var ok = true;
+      for (var j = 0; j < n; j++) { if (u8[i + j] !== needle.charCodeAt(j)) { ok = false; break; } }
+      if (ok) return i;
+    }
+    return -1;
+  }
+
+  /** @returns {{ok:boolean, code:string, message:string}} */
+  function checkPdfBytes(data) {
+    var u8 = data instanceof Uint8Array ? data : new Uint8Array(data || new ArrayBuffer(0));
+    if (u8.length === 0) {
+      return { ok: false, code: 'EMPTY', message: 'The file is empty (0 bytes).' };
+    }
+    if (indexOfAscii(u8, '%PDF-', 0, Math.min(u8.length, 1024)) === -1) {
+      return { ok: false, code: 'NOT_PDF', message: 'This file is not a PDF (no PDF header found).' };
+    }
+    if (indexOfAscii(u8, '%%EOF', u8.length - 2048, u8.length) === -1) {
+      return { ok: false, code: 'TRUNCATED', message: 'This PDF is incomplete or damaged (no end-of-file marker).' };
+    }
+    return { ok: true, code: 'OK', message: 'PDF header and end-of-file marker found.' };
+  }
+
+  var api = { checkPdfBytes: checkPdfBytes };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.PocketShelf = root.PocketShelf || {}; root.PocketShelf.pdfcheck = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ===== src/core/search.js ===== */
+/* Pocket Shelf — SEARCH + MODEL RULES.
+ *
+ * Rules (from the M0.1 build prompt and the Pocket Shelf baseline card):
+ *  - Search starts with the FULL appliance model, including suffix/engineering digits.
+ *  - Exact match = same characters after trimming outer spaces and ignoring letter case.
+ *    Nothing else is changed: no O/0, I/1 or S/5 swaps, no dash/space removal.
+ *  - Anything else that looks close is a NEAR match. Near matches go in a separate,
+ *    clearly labelled list and are NEVER returned as exact results.
+ */
+(function (root) {
+  'use strict';
+
+  var DOC_TYPES = ['Tech sheet', 'Service manual', 'Parts catalog', 'Wiring diagram', 'Service bulletin', 'Other'];
+  var APPLICABILITY = { exact: 'Exact model listed on the document', unknown: 'UNKNOWN - not confirmed for this exact model' };
+  var MODEL_CHARS = /^[A-Z0-9][A-Z0-9\-./]*$/;
+  // Look-alike characters. Used ONLY to explain a near match, never to create an exact match.
+  var LOOKALIKE = { O: '0', Q: '0', I: '1', L: '1', S: '5', B: '8', Z: '2' };
+
+  function normalizeModel(s) { return String(s == null ? '' : s).trim().toUpperCase(); }
+
+  function lookalikeKey(s) {
+    var out = '';
+    for (var i = 0; i < s.length; i++) out += LOOKALIKE[s[i]] || s[i];
+    return out;
+  }
+
+  function editDistanceAtMost1(a, b) {
+    if (a === b) return true;
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    var i = 0, j = 0, edits = 0;
+    while (i < la && j < lb) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (la > lb) i++; else if (lb > la) j++; else { i++; j++; }
+    }
+    return edits + (la - i) + (lb - j) <= 1;
+  }
+
+  /** Validate import metadata. Returns {ok, errors[], value}. Never rewrites the model. */
+  function validateEntry(input) {
+    var e = [];
+    var full = String(input.fullModel == null ? '' : input.fullModel).trim();
+    var suffix = String(input.suffix == null ? '' : input.suffix).trim();
+    var key = full.toUpperCase();
+    if (!full) e.push('Enter the full appliance model exactly as printed.');
+    else if (/\s/.test(full)) e.push('The model contains a space. Enter it exactly as printed, without spaces.');
+    else if (!MODEL_CHARS.test(key)) e.push('The model has characters Pocket Shelf does not accept (use letters, digits, - . /).');
+    if (!suffix) e.push('Enter the suffix / engineering digits (the end of the model, e.g. "HZ0").');
+    else if (full && !(key.length > suffix.length && key.slice(-suffix.length) === suffix.toUpperCase()))
+      e.push('The suffix "' + suffix + '" must be the last characters of the full model "' + full + '".');
+    if (DOC_TYPES.indexOf(input.docType) === -1) e.push('Choose a document type.');
+    var revision = String(input.revision == null ? '' : input.revision).trim();
+    if (!revision) e.push('Enter the document revision, or tick "Revision unknown".');
+    var source = String(input.source == null ? '' : input.source).trim();
+    if (!source) e.push('Enter where this PDF came from (source).');
+    if (!APPLICABILITY[input.applicability]) e.push('Choose the applicability.');
+    return {
+      ok: e.length === 0, errors: e,
+      value: { fullModel: full, modelKey: key, suffix: suffix.toUpperCase(), docType: input.docType,
+               revision: revision, source: source, applicability: input.applicability }
+    };
+  }
+
+  function nearReasons(q, d) {
+    var reasons = [];
+    var key = d.modelKey;
+    var base = key.slice(0, key.length - (d.suffix || '').length);
+    if (base && q === base) {
+      reasons.push({ code: 'SUFFIX_MISSING', text: 'Your search has no suffix. This document is for ' + d.fullModel + ' (suffix ' + d.suffix + ').' });
+    } else if (base && key.indexOf(q) === 0 && q.length > base.length) {
+      reasons.push({ code: 'SUFFIX_INCOMPLETE', text: 'Your search stops partway through the suffix. This document is for ' + d.fullModel + ' (suffix ' + d.suffix + ').' });
+    } else if (base && q.indexOf(base) === 0 && q.length > base.length) {
+      reasons.push({ code: 'SUFFIX_DIFFERS', text: 'Same base model, different suffix: you searched "' + q.slice(base.length) + '", this document is for "' + d.suffix + '".' });
+    }
+    if (lookalikeKey(q) === lookalikeKey(key)) {
+      reasons.push({ code: 'LOOKALIKE', text: 'Differs only by look-alike characters (such as O/0 or I/1). Pocket Shelf does not correct these.' });
+    } else if (!reasons.length && q.length >= 5 && editDistanceAtMost1(q, key)) {
+      reasons.push({ code: 'ONE_CHARACTER', text: 'Differs by one character.' });
+    }
+    if (!reasons.length && q.length >= 4 && key.indexOf(q) === 0) {
+      reasons.push({ code: 'PARTIAL', text: 'Your search is only the start of this model.' });
+    }
+    return reasons;
+  }
+
+  function sortDocs(a, b) {
+    return a.modelKey.localeCompare(b.modelKey) || a.docType.localeCompare(b.docType) ||
+      String(a.revision).localeCompare(String(b.revision)) || String(a.importedAt).localeCompare(String(b.importedAt));
+  }
+
+  /** @returns {{query:string, exact:Array, near:Array<{doc, reasons}>}} */
+  function searchDocs(query, docs) {
+    var q = normalizeModel(query);
+    var res = { query: q, exact: [], near: [] };
+    if (!q) return res;
+    (docs || []).forEach(function (d) {
+      if (d.modelKey === q) { res.exact.push(d); return; }
+      var r = nearReasons(q, d);
+      if (r.length) res.near.push({ doc: d, reasons: r });
+    });
+    res.exact.sort(sortDocs);
+    res.near.sort(function (a, b) { return sortDocs(a.doc, b.doc); });
+    return res;
+  }
+
+  var api = { DOC_TYPES: DOC_TYPES, APPLICABILITY: APPLICABILITY, normalizeModel: normalizeModel,
+    validateEntry: validateEntry, searchDocs: searchDocs, lookalikeKey: lookalikeKey };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.PocketShelf = root.PocketShelf || {}; root.PocketShelf.search = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ===== src/storage.js ===== */
+/* Pocket Shelf — STORAGE (IndexedDB, on this device only; no network, no sync).
+ *
+ * Two object stores:
+ *   docs  : metadata (model, suffix, type, revision, source, applicability, sha256, ...)
+ *   files : the PDF bytes, keyed by the same id
+ * A document's metadata and bytes are written in ONE transaction. If anything fails,
+ * the whole transaction rolls back, so a failed import cannot damage or half-write
+ * the documents that were already saved.
+ */
+(function (root) {
+  'use strict';
+  var DB_NAME = 'pocket-shelf';
+  var DB_VERSION = 1;
+  var dbPromise = null;
+
+  function reqP(req) {
+    return new Promise(function (res, rej) {
+      req.onsuccess = function () { res(req.result); };
+      req.onerror = function () { rej(req.error); };
+    });
+  }
+
+  function open() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (res, rej) {
+      if (!root.indexedDB) { rej(new Error('IndexedDB is not available in this browser.')); return; }
+      var req = root.indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        var docs = db.createObjectStore('docs', { keyPath: 'id' });
+        docs.createIndex('sha256', 'sha256', { unique: false });
+        docs.createIndex('modelKey', 'modelKey', { unique: false });
+        db.createObjectStore('files', { keyPath: 'id' });
+      };
+      req.onsuccess = function () { res(req.result); };
+      req.onerror = function () { rej(req.error); };
+      req.onblocked = function () { rej(new Error('Storage is blocked by another open Pocket Shelf tab.')); };
+    });
+    dbPromise.catch(function () { dbPromise = null; });
+    return dbPromise;
+  }
+
+  function newId() {
+    if (root.crypto && root.crypto.randomUUID) return root.crypto.randomUUID();
+    return 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  /** All document records, each with fileState: 'present' | 'missing'. */
+  function listDocs() {
+    return open().then(function (db) {
+      var tx = db.transaction(['docs', 'files'], 'readonly');
+      return Promise.all([reqP(tx.objectStore('docs').getAll()), reqP(tx.objectStore('files').getAllKeys())]);
+    }).then(function (r) {
+      var keys = {};
+      r[1].forEach(function (k) { keys[k] = true; });
+      return r[0].map(function (d) { d.fileState = keys[d.id] ? 'present' : 'missing'; return d; });
+    });
+  }
+
+  function storageError(err) {
+    var name = err && err.name;
+    if (name === 'QuotaExceededError') return { code: 'STORAGE_FULL', message: 'This device has run out of storage space for Pocket Shelf.' };
+    if (name === 'SimulatedFailure') return { code: 'SAVE_FAILED', message: 'Simulated save failure (test switch was ON).' };
+    return { code: 'SAVE_FAILED', message: (err && err.message) || 'The browser refused to save the file.' };
+  }
+
+  /**
+   * Save metadata + bytes atomically. Duplicate (identical SHA-256) check happens
+   * inside the same transaction. Resolves {code:'SAVED', doc, conflicts[]} or
+   * {code:'DUPLICATE', existing}. Rejects with {code, message} on failure.
+   * opts.simulateFailure: abort the transaction after the writes (failed-save test).
+   */
+  function saveDocument(meta, bytes, opts) {
+    opts = opts || {};
+    return open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx;
+        try { tx = db.transaction(['docs', 'files'], 'readwrite'); }
+        catch (e) { reject(storageError(e)); return; }
+        var docs = tx.objectStore('docs'), files = tx.objectStore('files');
+        var outcome = null, abortReason = null;
+        var doc = Object.assign({}, meta, { id: newId(), importedAt: new Date().toISOString(),
+          lastCheck: { ok: true, code: 'VERIFIED_AT_SAVE', at: null } });
+        var dupReq = docs.index('sha256').get(doc.sha256);
+        dupReq.onsuccess = function () {
+          if (dupReq.result) { outcome = { code: 'DUPLICATE', existing: dupReq.result }; return; }
+          var sameReq = docs.index('modelKey').getAll(doc.modelKey);
+          sameReq.onsuccess = function () {
+            var conflicts = sameReq.result.filter(function (d) {
+              return d.docType === doc.docType && d.revision.toUpperCase() === doc.revision.toUpperCase();
+            });
+            try {
+              docs.put(doc);
+              files.put({ id: doc.id, bytes: bytes });
+            } catch (e) { abortReason = e; try { tx.abort(); } catch (_) {} return; }
+            outcome = { code: 'SAVED', doc: doc, conflicts: conflicts };
+            if (opts.simulateFailure) {
+              abortReason = { name: 'SimulatedFailure' };
+              tx.abort();
+            }
+          };
+        };
+        tx.oncomplete = function () { resolve(outcome); };
+        tx.onabort = function () { reject(storageError(abortReason || tx.error)); };
+        tx.onerror = function (ev) { if (ev && ev.preventDefault) { /* let onabort report */ } };
+      });
+    });
+  }
+
+  function getDoc(id) {
+    return open().then(function (db) { return reqP(db.transaction('docs').objectStore('docs').get(id)); });
+  }
+
+  function getFile(id) {
+    return open().then(function (db) { return reqP(db.transaction('files').objectStore('files').get(id)); });
+  }
+
+  function recordCheck(id, check) {
+    return open().then(function (db) {
+      var tx = db.transaction('docs', 'readwrite'), st = tx.objectStore('docs');
+      return reqP(st.get(id)).then(function (d) {
+        if (!d) return null;
+        d.lastCheck = check;
+        return reqP(st.put(d));
+      });
+    });
+  }
+
+  function deleteDocument(id) {
+    return open().then(function (db) {
+      var tx = db.transaction(['docs', 'files'], 'readwrite');
+      tx.objectStore('docs').delete(id);
+      tx.objectStore('files').delete(id);
+      return new Promise(function (res, rej) { tx.oncomplete = res; tx.onabort = function () { rej(tx.error); }; });
+    });
+  }
+
+  /* ---- Test tools: deliberately damage storage to exercise recovery paths ---- */
+  function testRemoveBytes(id) {
+    return open().then(function (db) { return reqP(db.transaction('files', 'readwrite').objectStore('files').delete(id)); });
+  }
+  function testDamageBytes(id) {
+    return open().then(function (db) {
+      var st = db.transaction('files', 'readwrite').objectStore('files');
+      return reqP(st.get(id)).then(function (rec) {
+        if (!rec) throw new Error('No stored bytes to damage.');
+        var u8 = new Uint8Array(rec.bytes.slice(0));
+        var mid = Math.floor(u8.length / 2);
+        for (var i = mid; i < Math.min(u8.length, mid + 16); i++) u8[i] = u8[i] ^ 0xff;
+        return reqP(st.put({ id: id, bytes: u8.buffer }));
+      });
+    });
+  }
+  function eraseAll() {
+    return open().then(function (db) {
+      var tx = db.transaction(['docs', 'files'], 'readwrite');
+      tx.objectStore('docs').clear();
+      tx.objectStore('files').clear();
+      return new Promise(function (res, rej) { tx.oncomplete = res; tx.onabort = function () { rej(tx.error); }; });
+    });
+  }
+
+  function requestPersistence() {
+    if (!(root.navigator && navigator.storage && navigator.storage.persist)) return Promise.resolve('unsupported');
+    return navigator.storage.persist().then(function (g) { return g ? 'granted' : 'not granted'; }, function () { return 'error'; });
+  }
+  function persistenceStatus() {
+    if (!(root.navigator && navigator.storage && navigator.storage.persisted)) return Promise.resolve('unsupported');
+    return navigator.storage.persisted().then(function (g) { return g ? 'granted' : 'not granted'; }, function () { return 'error'; });
+  }
+  function estimate() {
+    if (!(root.navigator && navigator.storage && navigator.storage.estimate)) return Promise.resolve(null);
+    return navigator.storage.estimate().catch(function () { return null; });
+  }
+
+  root.PocketShelf = root.PocketShelf || {};
+  root.PocketShelf.storage = {
+    open: open, listDocs: listDocs, saveDocument: saveDocument, getDoc: getDoc, getFile: getFile,
+    recordCheck: recordCheck, deleteDocument: deleteDocument, eraseAll: eraseAll,
+    testRemoveBytes: testRemoveBytes, testDamageBytes: testDamageBytes,
+    requestPersistence: requestPersistence, persistenceStatus: persistenceStatus, estimate: estimate
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ===== src/opener.js ===== */
+/* Pocket Shelf — DOCUMENT OPENING.
+ * Every open re-reads the stored bytes from this device and re-hashes them.
+ * The PDF is handed to the viewer ONLY if the SHA-256 still matches the hash
+ * recorded at import. No network is used at any point.
+ */
+(function (root) {
+  'use strict';
+  var PS = root.PocketShelf;
+  var liveUrls = [];
+
+  /** @returns Promise<{ok:true, url, fileName, sha256} | {ok:false, code, message}> */
+  function openDocument(id) {
+    return Promise.all([PS.storage.getDoc(id), PS.storage.getFile(id)]).then(function (r) {
+      var doc = r[0], file = r[1];
+      if (!doc) return { ok: false, code: 'NOT_FOUND', message: 'This document record no longer exists.' };
+      if (!file || !file.bytes) {
+        return finish(doc, { ok: false, code: 'MISSING',
+          message: 'MISSING: the PDF bytes for this document are not on this device. The record is kept; re-import the PDF to restore it.' });
+      }
+      return PS.hash.sha256Hex(file.bytes).then(function (sha) {
+        if (sha !== doc.sha256) {
+          return finish(doc, { ok: false, code: 'CORRUPT',
+            message: 'CORRUPT: the stored PDF no longer matches the file that was imported (SHA-256 mismatch). It will not be opened. Re-import the original PDF.' });
+        }
+        var pdf = PS.pdfcheck.checkPdfBytes(file.bytes);
+        if (!pdf.ok) return finish(doc, { ok: false, code: 'CORRUPT', message: 'CORRUPT: ' + pdf.message });
+        liveUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+        var url = URL.createObjectURL(new Blob([file.bytes], { type: 'application/pdf' }));
+        liveUrls = [url];
+        return finish(doc, { ok: true, code: 'VERIFIED', url: url, fileName: doc.fileName, sha256: sha });
+      });
+    });
+  }
+
+  function finish(doc, result) {
+    var check = { ok: result.ok, code: result.code, at: new Date().toISOString() };
+    return PS.storage.recordCheck(doc.id, check).then(function () { return result; }, function () { return result; });
+  }
+
+  PS.opener = { openDocument: openDocument };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ===== src/app.js ===== */
+/* Pocket Shelf — UI wiring. All decisions live in core/search.js, core/pdfcheck.js,
+ * storage.js and opener.js. This file only reads forms and renders outcomes. */
+(function (root) {
+  'use strict';
+  var PS = root.PocketShelf;
+  var BASELINE = 'pocket-shelf-m0.1';
+  var docsCache = [];
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- tiny DOM helper (textContent only, so no HTML injection) ---------- */
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k === 'class') el.className = attrs[k];
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      (Array.isArray(c) ? c : [c]).forEach(function (x) { el.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+    }
+    return el;
+  }
+  function notice(kind, title, items, testCode) {
+    return h('div', { class: 'notice ' + kind, 'data-outcome': testCode || kind }, h('div', { text: title }),
+      items && items.length ? h('ul', null, items.map(function (t) { return h('li', { text: t }); })) : null);
+  }
+  function fmtBytes(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+  function fmtTime(iso) { try { return new Date(iso).toLocaleString(); } catch (e) { return iso; } }
+  function describe(d) { return d.fullModel + ' · ' + d.docType + ' · Rev ' + d.revision; }
+
+  /* ---------- tabs ---------- */
+  function showTab(name) {
+    document.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== name; });
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      if (b.getAttribute('data-tab') === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    if (name === 'library') renderLibrary();
+    if (name === 'device') renderDiagnostics();
+  }
+
+  /* ---------- library state ---------- */
+  function refresh() {
+    return PS.storage.listDocs().then(function (docs) {
+      docsCache = docs;
+      var missing = docs.filter(function (d) { return d.fileState === 'missing'; }).length;
+      $('doc-count').textContent = docs.length + (docs.length === 1 ? ' document' : ' documents') + ' saved on this device' +
+        (missing ? ' · ' + missing + ' missing its PDF' : '');
+      $('doc-count').setAttribute('data-count', String(docs.length));
+      var sel = $('tool-doc'); sel.textContent = '';
+      docs.slice().sort(function (a, b) { return a.modelKey.localeCompare(b.modelKey); }).forEach(function (d) {
+        sel.appendChild(h('option', { value: d.id, text: describe(d) + ' (' + d.fileName + ')' }));
+      });
+      return docs;
+    }, function (err) {
+      $('doc-count').textContent = 'Storage unavailable: ' + (err && err.message);
+      $('doc-count').setAttribute('data-count', 'error');
+      return [];
+    });
+  }
+
+  /* ---------- document card ---------- */
+  function offlineStatus(d) {
+    if (d.fileState === 'missing') return { kind: 'bad', code: 'MISSING', text: 'NOT available offline: PDF missing from this device' };
+    if (d.lastCheck && !d.lastCheck.ok) return { kind: 'bad', code: d.lastCheck.code, text: 'Stored, but failed its last integrity check (' + d.lastCheck.code + '). Will not open.' };
+    if (d.lastCheck && d.lastCheck.at) return { kind: 'ok', code: 'AVAILABLE', text: 'Available offline on this device · verified ' + fmtTime(d.lastCheck.at) };
+    return { kind: 'ok', code: 'AVAILABLE', text: 'Available offline on this device · verified at import ' + fmtTime(d.importedAt) };
+  }
+
+  function docCard(d, opts) {
+    opts = opts || {};
+    var st = offlineStatus(d);
+    var openArea = h('div', { 'data-testid': 'open-area' });
+    var appUnknown = d.applicability !== 'exact';
+    var card = h('article', { class: 'card' + (opts.near ? ' near' : ''), 'data-testid': opts.near ? 'near-card' : 'doc-card',
+        'data-model': d.modelKey, 'data-doc-id': d.id, 'data-revision': d.revision },
+      opts.near ? notice('warn', 'NOT a match for "' + opts.query + '". Shown for comparison only.', opts.reasons.map(function (r) { return r.text; }), 'NEAR') : null,
+      h('div', { class: 'model-line' }, d.fullModel),
+      h('dl', null,
+        h('dt', { text: 'Suffix' }), h('dd', { text: d.suffix }),
+        h('dt', { text: 'Type' }), h('dd', { text: d.docType }),
+        h('dt', { text: 'Revision' }), h('dd', { text: d.revision }),
+        h('dt', { text: 'Source' }), h('dd', { text: d.source }),
+        h('dt', { text: 'Applicability' }), h('dd', { 'data-testid': 'applicability' },
+          h('span', { class: 'chip', style: appUnknown ? 'color:var(--c-warn)' : 'color:var(--c-ok)' }, appUnknown ? 'UNKNOWN' : 'LISTED'),
+          appUnknown ? ' Not confirmed that this document applies to ' + d.fullModel : ' Document lists ' + d.fullModel),
+        h('dt', { text: 'File' }), h('dd', { text: d.fileName + ' · ' + fmtBytes(d.size) }),
+        h('dt', { text: 'Imported' }), h('dd', { text: fmtTime(d.importedAt) }),
+        h('dt', { text: 'SHA-256' }), h('dd', { class: 'mono', text: d.sha256.slice(0, 16) + '…' })),
+      h('div', { class: 'notice ' + st.kind, 'data-testid': 'offline-status', 'data-status': st.code, text: st.text }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: opts.near ? '' : 'primary', 'data-testid': 'btn-open',
+        onclick: function () { doOpen(d, openArea); } }, opts.near ? 'Open anyway (not this model)' : 'Open PDF')),
+      openArea);
+    return card;
+  }
+
+  /* ---------- OPEN ---------- */
+  function doOpen(d, area) {
+    area.textContent = '';
+    area.appendChild(h('p', { class: 'hint', text: 'Checking the stored file…' }));
+    PS.opener.openDocument(d.id).then(function (r) {
+      area.textContent = '';
+      if (!r.ok) {
+        area.appendChild(notice('bad', r.message, null, r.code));
+      } else {
+        area.appendChild(notice('ok', 'Verified: the stored PDF matches its import fingerprint.', null, 'VERIFIED'));
+        area.appendChild(h('div', { class: 'row' },
+          h('a', { class: 'button primary', href: r.url, target: '_blank', rel: 'noopener', 'data-testid': 'view-pdf' }, 'View PDF'),
+          h('a', { class: 'button', href: r.url, download: r.fileName, 'data-testid': 'save-copy' }, 'Save a copy')));
+        if (navigator.pdfViewerEnabled) area.appendChild(h('iframe', { class: 'preview', src: r.url, title: 'PDF preview: ' + describe(d) }));
+        else area.appendChild(h('p', { class: 'hint', text: 'This browser has no built-in PDF preview. "View PDF" hands the file to the phone’s PDF viewer.' }));
+      }
+      return refresh();
+    }, function (err) {
+      area.textContent = '';
+      area.appendChild(notice('bad', 'Could not read storage: ' + (err && err.message), null, 'STORAGE_ERROR'));
+    });
+  }
+
+  /* ---------- SEARCH ---------- */
+  function doSearch(ev) {
+    if (ev) ev.preventDefault();
+    var out = $('search-results');
+    refresh().then(function (docs) {
+      var res = PS.search.searchDocs($('q').value, docs);
+      out.textContent = '';
+      if (!res.query) { out.appendChild(notice('warn', 'Enter a full model number to search.')); return; }
+      out.appendChild(h('div', { class: 'section-label exact', 'data-testid': 'exact-heading', 'data-count': String(res.exact.length) },
+        'Exact matches for ' + res.query + ': ' + res.exact.length));
+      if (!res.exact.length) out.appendChild(notice('warn', 'No saved document is for exactly "' + res.query + '".', ['Check the full model and suffix on the rating plate.'], 'NO_EXACT'));
+      res.exact.forEach(function (d) { out.appendChild(docCard(d)); });
+      if (res.near.length) {
+        out.appendChild(h('div', { class: 'section-label near', 'data-testid': 'near-heading', 'data-count': String(res.near.length) },
+          'Similar models: NOT ' + res.query + ' (' + res.near.length + ')'));
+        res.near.forEach(function (n) { out.appendChild(docCard(n.doc, { near: true, query: res.query, reasons: n.reasons })); });
+      }
+    });
+  }
+
+  /* ---------- IMPORT ---------- */
+  function readFile(file) {
+    if (file.arrayBuffer) return file.arrayBuffer();
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(fr.error); }; fr.readAsArrayBuffer(file); });
+  }
+
+  function doImport(ev) {
+    ev.preventDefault();
+    var out = $('import-outcome');
+    var btn = document.querySelector('[data-testid="import-save"]');
+    var file = $('file').files[0];
+    var appl = document.querySelector('input[name="applicability"]:checked');
+    var v = PS.search.validateEntry({
+      fullModel: $('fullModel').value, suffix: $('suffix').value, docType: $('docType').value,
+      revision: $('revUnknown').checked ? 'UNKNOWN' : $('revision').value, source: $('source').value,
+      applicability: appl ? appl.value : ''
+    });
+    out.textContent = '';
+    var errs = v.errors.slice();
+    if (!file) errs.unshift('Choose a PDF file.');
+    if (errs.length) { out.appendChild(notice('bad', 'Not saved. Please fix:', errs, 'INVALID')); return; }
+    var before = docsCache.length;
+    var simulateFailure = $('fail-next').checked;
+    btn.disabled = true;
+    out.appendChild(h('p', { class: 'hint', text: 'Checking and saving…' }));
+    readFile(file).then(function (bytes) {
+      var pdf = PS.pdfcheck.checkPdfBytes(bytes);
+      if (!pdf.ok) return { code: pdf.code, message: pdf.message };
+      return PS.hash.sha256Hex(bytes).then(function (sha) {
+        var meta = Object.assign({}, v.value, { fileName: file.name, size: bytes.byteLength, sha256: sha });
+        if (simulateFailure) $('fail-next').checked = false;
+        return PS.storage.saveDocument(meta, bytes, { simulateFailure: simulateFailure }).then(function (r) {
+          if (r.code !== 'SAVED') return r;
+          // Read back and re-hash: "saved" means the bytes are really on this device.
+          return PS.storage.getFile(r.doc.id).then(function (f) { return f ? PS.hash.sha256Hex(f.bytes) : null; })
+            .then(function (back) { r.readBackOk = back === sha; return r; });
+        }, function (err) { return err; });
+      });
+    }, function (err) { return { code: 'READ_FAILED', message: 'Could not read the chosen file: ' + (err && err.message) }; })
+    .then(function (r) {
+      return refresh().then(function (docs) {
+        out.textContent = '';
+        var after = docs.length;
+        var keep = 'Library unchanged: ' + after + ' document' + (after === 1 ? '' : 's') + ' (was ' + before + ').';
+        if (r.code === 'SAVED') {
+          var items = ['Model ' + r.doc.fullModel + ' (suffix ' + r.doc.suffix + ')', r.doc.docType + ', revision ' + r.doc.revision,
+            'Source: ' + r.doc.source, 'Library now has ' + after + ' documents.'];
+          if (r.conflicts && r.conflicts.length) {
+            out.appendChild(notice('warn', 'Saved, but CHECK: another file with the same model, type and revision has different content. Both are kept separately.', items, 'SAVED_CONFLICT'));
+          } else if (!r.readBackOk) {
+            out.appendChild(notice('warn', 'Saved, but the read-back check did not match. Try opening it before relying on it.', items, 'SAVED_UNVERIFIED'));
+          } else {
+            out.appendChild(notice('ok', 'Saved and verified on this device: ' + describe(r.doc), items, 'SAVED'));
+          }
+          $('import-form').reset(); $('file-info').textContent = 'No file chosen.';
+        } else if (r.code === 'DUPLICATE') {
+          out.appendChild(notice('warn', 'Duplicate. Nothing new was saved.', ['This exact file (identical bytes) is already saved as ' + describe(r.existing) + ', imported ' + fmtTime(r.existing.importedAt) + ' from "' + r.existing.fileName + '".', keep], 'DUPLICATE'));
+        } else if (r.code === 'EMPTY' || r.code === 'NOT_PDF' || r.code === 'TRUNCATED') {
+          out.appendChild(notice('bad', 'Not saved: ' + r.message, [keep], r.code));
+        } else {
+          out.appendChild(notice('bad', 'Save failed: ' + (r.message || 'unknown error') + ' Nothing from this import was saved.',
+            ['Documents already saved are untouched. ' + keep], r.code || 'SAVE_FAILED'));
+        }
+      });
+    }).then(function () { btn.disabled = false; }, function () { btn.disabled = false; });
+  }
+
+  /* ---------- LIBRARY ---------- */
+  function renderLibrary() {
+    refresh().then(function (docs) {
+      var list = $('library-list'); list.textContent = '';
+      if (!docs.length) { list.appendChild(h('p', { class: 'hint', text: 'Nothing saved yet. Use "Import PDF".' })); return; }
+      docs.slice().sort(function (a, b) { return a.modelKey.localeCompare(b.modelKey) || a.revision.localeCompare(b.revision); })
+        .forEach(function (d) {
+          var c = docCard(d);
+          c.querySelector('.row').appendChild(h('button', { type: 'button', class: 'danger', 'data-testid': 'btn-delete', onclick: function () {
+            if (confirm('Delete ' + describe(d) + ' from this device?')) PS.storage.deleteDocument(d.id).then(renderLibrary);
+          } }, 'Delete'));
+          list.appendChild(c);
+        });
+    });
+  }
+
+  /* ---------- DEVICE ---------- */
+  function renderDiagnostics() {
+    var dl = $('diag'); dl.textContent = '';
+    function row(k, v, id) { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: String(v), 'data-testid': id || null })); }
+    row('Baseline', BASELINE);
+    row('Opened from', location.protocol === 'file:' ? 'Local file (file://)' : location.origin, 'diag-origin');
+    row('Network', navigator.onLine ? 'Browser reports ONLINE' : 'Browser reports OFFLINE', 'diag-online');
+    row('Storage engine', root.indexedDB ? 'IndexedDB available' : 'IndexedDB NOT available');
+    row('Hashing', root.crypto && root.crypto.subtle ? 'Web Crypto' : 'Built-in fallback');
+    row('PDF preview', navigator.pdfViewerEnabled ? 'Built-in viewer' : 'None (opens in phone viewer)');
+    row('Offline shell', 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) ? (navigator.serviceWorker.controller ? 'Cached (service worker active)' : 'Not cached yet. Reload once while online') : 'Not used (opened as a file)', 'diag-sw');
+    PS.storage.persistenceStatus().then(function (p) { row('Persistent storage', p, 'diag-persist'); })
+      .then(PS.storage.estimate).then(function (e) { if (e) row('Storage used', fmtBytes(e.usage || 0) + ' of ~' + fmtBytes(e.quota || 0)); })
+      .then(function () { row('Browser', navigator.userAgent); });
+  }
+
+  function toolAction(fn, label) {
+    var id = $('tool-doc').value, out = $('tool-outcome');
+    out.textContent = '';
+    if (!id) { out.appendChild(notice('warn', 'No saved document selected.')); return; }
+    fn(id).then(function () { return refresh(); }).then(function () {
+      out.appendChild(notice('warn', label + ' Open it from Search or Library to see the result.', null, 'TOOL_DONE'));
+    }, function (e) { out.appendChild(notice('bad', 'Tool failed: ' + (e && e.message))); });
+  }
+
+  /* ---------- start ---------- */
+  function init() {
+    PS.search.DOC_TYPES.forEach(function (t) { $('docType').appendChild(h('option', { value: t, text: t })); });
+    $('docType').insertBefore(h('option', { value: '', text: 'Choose…' }), $('docType').firstChild);
+    $('docType').value = '';
+    document.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
+    $('search-form').addEventListener('submit', doSearch);
+    $('import-form').addEventListener('submit', doImport);
+    $('file').addEventListener('change', function () {
+      var f = $('file').files[0];
+      $('file-info').textContent = f ? 'Chosen: ' + f.name + ' (' + fmtBytes(f.size) + ')' : 'No file chosen.';
+    });
+    $('revUnknown').addEventListener('change', function () { $('revision').disabled = $('revUnknown').checked; });
+    $('btn-persist').addEventListener('click', function () { PS.storage.requestPersistence().then(renderDiagnostics); });
+    $('btn-refresh-diag').addEventListener('click', renderDiagnostics);
+    $('btn-remove-bytes').addEventListener('click', function () { toolAction(PS.storage.testRemoveBytes, 'Stored PDF bytes removed (simulated missing file).'); });
+    $('btn-damage-bytes').addEventListener('click', function () { toolAction(PS.storage.testDamageBytes, 'Stored PDF bytes damaged (simulated corruption).'); });
+    $('btn-erase').addEventListener('click', function () {
+      if (!confirm('Erase ALL Pocket Shelf documents from this device? This cannot be undone.')) return;
+      PS.storage.eraseAll().then(refresh).then(function () { $('tool-outcome').textContent = ''; $('tool-outcome').appendChild(notice('ok', 'All Pocket Shelf data erased.', null, 'ERASED')); });
+    });
+    $('verify-file').addEventListener('change', function () {
+      var f = $('verify-file').files[0]; if (!f) return;
+      readFile(f).then(PS.hash.sha256Hex).then(function (sha) { $('verify-out').textContent = f.name + '\nSHA-256: ' + sha; });
+    });
+    if (/^https?:$/.test(location.protocol)) {
+      document.head.appendChild(h('link', { rel: 'manifest', href: 'manifest.webmanifest' }));
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+    refresh().then(function () { document.body.setAttribute('data-ready', '1'); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+</body>
+</html>
