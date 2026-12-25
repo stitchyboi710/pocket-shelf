@@ -1,7 +1,7 @@
 /* Pocket Shelf — offline app shell (used only when served over http(s)/localhost).
  * Saved PDFs live in IndexedDB, not here. This cache only lets the page itself load
  * without network. The cache name embeds the build ID of pocket-shelf.html. */
-var CACHE = 'pocket-shelf-m0.1-c02c69ca410f';
+var CACHE = 'pocket-shelf-m0.1-0881cf038378';
 var ASSETS = ['./pocket-shelf.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));

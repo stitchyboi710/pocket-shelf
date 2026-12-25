@@ -1,5 +1,5 @@
-baseline: pocket-shelf-m0.1
-build_id_sha256: c02c69ca410f57ec2c1351599fe613550c156ca1e9a05c2ee8a5ff8bd91be0a3
-build_id_short: c02c69ca410f
-artifact: pocket-shelf.html (51414 bytes)
+baseline: pocket-shelf-m0.2
+build_id_sha256: 0881cf0383780ef5742778ee287d872a185cba594412b0e91722fd762850106f
+build_id_short: 0881cf038378
+artifact: pocket-shelf.html (2401444 bytes)
 definition: build ID = SHA-256 of pocket-shelf.html exactly as shipped in this folder
